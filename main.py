@@ -348,10 +348,15 @@ def collide_all():
 
 scenes = [[shape(2,15,5,-300,0)]]
 
-def draw_polygon(points):
-    if len(points) < 3:
-        return
-    shapes.append(shape(3,points,0,0,0))
+def add_polygon():
+    mx, my = pygame.mouse.get_pos()
+    x = mx-cam_x-WIDTH/2
+    y = -(my-cam_y-HEIGHT/2)
+
+    new_shape = shape(2,15,5,x,y)
+    for p in new_shape.points:
+        p.color = colors[color_id]
+    shapes.append(new_shape)
 
 def draw_all():
     global shapes
@@ -397,43 +402,13 @@ async def main():
                         color_id = (color_id+1)%len(colors)
                         for p in shapes[polygon_inrange].points:
                             p.color = colors[color_id]
-                if event.key == pygame.K_RETURN and adding_poly == 1:
-                    if len(poly_points) >= 3:
-                        draw_polygon(poly_points)
-                        text = font.render("Polygon Added", True, (255,255,255)).convert_alpha()
-                    else:
-                        text = font.render("Need 3 Points", True, (255,255,255)).convert_alpha()
-                    adding_poly = 0
-                    poly_points = []
-                    alpha = 500
-                if event.key == pygame.K_ESCAPE and adding_poly == 1:
-                    adding_poly = 0
-                    poly_points = []
-                    alpha = 500
-                    text = font.render("Polygon Cancelled", True, (255,255,255)).convert_alpha()
-                if event.key == pygame.K_l and pygame.mouse.get_pressed()[0]:
-                    if point_inr == -1:
-                        all_inrange()
-                    if point_inr != -1:
-                        lock_point()
-
-                if event.key == pygame.K_BACKSPACE and pygame.mouse.get_pressed()[0]:
-                    if polygon_inrange != -1 and point_inr != -1:
-                        shapes[polygon_inrange].delete_point()
-
                 if event.key == pygame.K_a:
-                    alpha = 500
-                    adding_poly = 1
-                    poly_points = []
-                    text = font.render("Click points then press ENTER", True, (255,255,255)).convert_alpha()
-
+                    add_polygon()
+                    text = font.render("Grid Added", True, (255,255,255)).convert_alpha()
+                    alpha = 255
             if event.type == pygame.MOUSEBUTTONDOWN:
                 if event.button == 1:
-                    if adding_poly == 1:
-                        mx,my = pygame.mouse.get_pos()
-                        poly_points.append((mx-cam_x-WIDTH/2,-(my-cam_y-HEIGHT/2)))
-                    else:
-                        all_inrange()
+                    all_inrange()
 
         screen.fill((0,0,0))
 
@@ -455,15 +430,6 @@ async def main():
         draw_all()
         border = pygame.Rect(round(-game_width/2+cam_x+WIDTH/2),round(-game_height/2+cam_y+HEIGHT/2),game_width,game_height)
         pygame.draw.rect(screen,(100,100,100),border,4)
-        if adding_poly == 1:
-            if len(poly_points) > 0:
-                draw_points = [(round(x+cam_x+WIDTH/2),round(-y+cam_y+HEIGHT/2)) for x,y in poly_points]
-                for i in range(len(draw_points)-1):
-                    pygame.draw.line(screen,(255,255,255),draw_points[i],draw_points[i+1],2)
-                mx,my = pygame.mouse.get_pos()
-                pygame.draw.line(screen,(255,255,255),draw_points[-1],(mx,my),2)
-                for p in draw_points:
-                    pygame.draw.circle(screen,(255,255,255),p,5)
         alpha -= 5
         text.set_alpha(alpha)
         screen.blit(text, (0,0))

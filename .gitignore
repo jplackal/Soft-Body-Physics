@@ -1,0 +1,6 @@
+build/
+web/
+__pycache__/
+*.pyc
+*.wasm
+*.data
