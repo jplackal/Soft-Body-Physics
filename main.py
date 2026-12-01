@@ -16,8 +16,8 @@ clock = pygame.time.Clock()
 font = pygame.font.SysFont(None, 50)
 running = True
 
-alpha = 255
-text = font.render("", True, (255, 255, 255)).convert_alpha()
+alpha = 5000
+text = font.render("hello", True, (255, 255, 255)).convert_alpha()
 text.set_alpha(alpha)
 
 cam_x = 0
@@ -37,6 +37,11 @@ scenes = []
 substeps = 8
 collision_passes = 4
 collision_dist = 5
+adding_poly = 0
+poly_points = []
+cam_speed = 20
+colors = [(155,155,155),(255,80,80),(80,180,255),(100,255,120),(255,220,70),(200,100,255)]
+color_id = 0
 
 class point:
 
@@ -189,6 +194,13 @@ class shape:
                 for i2 in range(len(self.points)-1):
                     self.lines.append(spring(p, self.points[i2], 0.4, 0.05, 100))
 
+        elif type == 3:
+            self.points = [point(px,py,0.02,(155,155,155),1,0.7,0) for px,py in op1]
+            for i in range(len(self.points)):
+                self.lines.append(spring(self.points[i],self.points[(i+1)%len(self.points)],0.4,0.05,math.sqrt((self.points[i].x-self.points[(i+1)%len(self.points)].x)**2+(self.points[i].y-self.points[(i+1)%len(self.points)].y)**2)))
+            self.outside_points = self.points
+            self.outside_lines = [(self.points[i],self.points[(i+1)%len(self.points)]) for i in range(len(self.points))]
+
         elif type == 2:
             dif = 25
             for i in range(op1):
@@ -334,13 +346,12 @@ def collide_all():
                 for line in s1.outside_lines:
                     collide_point_line(p,line[0],line[1])
 
-scenes = [[shape(2,15,5,-300,0),shape(2,6,2,300,0)]]
+scenes = [[shape(2,15,5,-300,0)]]
 
 def draw_polygon(points):
-    points = list(points)
-    cx = sum(p[0] for p in points)/len(points)
-    cy = sum(p[1] for p in points)/len(points)
-    points.sort(key=lambda p: math.atan2(p[1]-cy,p[0]-cx))
+    if len(points) < 3:
+        return
+    shapes.append(shape(3,points,0,0,0))
 
 def draw_all():
     global shapes
@@ -359,13 +370,17 @@ def calc_all():
     for i in shapes:
         i.calc()
 
+def draw_add():
+    for i in range(15):
+        for i2 in range(5):
+            pygame.draw.circle(screen, (255,255,255), (round(mouse),round((- self.y) + cam_y + (HEIGHT / 2))), particle_r)
 def lock_point():
     shapes[polygon_inrange].lockpoint(point_inr)
 
 shapes = copy.deepcopy(scenes[0])
 
 async def main():
-    global running, dt, polygon_inrange, sim_speed
+    global running, dt, polygon_inrange, sim_speed, alpha, text, adding_poly
 
     while running:
         for event in pygame.event.get():
@@ -373,6 +388,33 @@ async def main():
                 running = False
 
             elif event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_LEFT:
+                    cam_x += cam_speed
+                if event.key == pygame.K_RIGHT:
+                    cam_x -= cam_speed
+                if event.key == pygame.K_UP:
+                    cam_y += cam_speed
+                if event.key == pygame.K_DOWN:
+                    cam_y -= cam_speed
+                if event.key == pygame.K_c:
+                    if polygon_inrange != -1:
+                        color_id = (color_id+1)%len(colors)
+                        for p in shapes[polygon_inrange].points:
+                            p.color = colors[color_id]
+                if event.key == pygame.K_RETURN and adding_poly == 1:
+                    if len(poly_points) >= 3:
+                        draw_polygon(poly_points)
+                        text = font.render("Polygon Added", True, (255,255,255)).convert_alpha()
+                    else:
+                        text = font.render("Need 3 Points", True, (255,255,255)).convert_alpha()
+                    adding_poly = 0
+                    poly_points = []
+                    alpha = 500
+                if event.key == pygame.K_ESCAPE and adding_poly == 1:
+                    adding_poly = 0
+                    poly_points = []
+                    alpha = 500
+                    text = font.render("Polygon Cancelled", True, (255,255,255)).convert_alpha()
                 if event.key == pygame.K_l and pygame.mouse.get_pressed()[0]:
                     if point_inr == -1:
                         all_inrange()
@@ -383,9 +425,19 @@ async def main():
                     if polygon_inrange != -1 and point_inr != -1:
                         shapes[polygon_inrange].delete_point()
 
+                if event.key == pygame.K_a:
+                    alpha = 500
+                    adding_poly = 1
+                    poly_points = []
+                    text = font.render("Click points then press ENTER", True, (255,255,255)).convert_alpha()
+
             if event.type == pygame.MOUSEBUTTONDOWN:
                 if event.button == 1:
-                    all_inrange()
+                    if adding_poly == 1:
+                        mx,my = pygame.mouse.get_pos()
+                        poly_points.append((mx-cam_x-WIDTH/2,-(my-cam_y-HEIGHT/2)))
+                    else:
+                        all_inrange()
 
         screen.fill((0,0,0))
 
@@ -405,6 +457,20 @@ async def main():
                 shapes[polygon_inrange].points[point_inr].drag_point()
 
         draw_all()
+        border = pygame.Rect(round(-game_width/2+cam_x+WIDTH/2),round(-game_height/2+cam_y+HEIGHT/2),game_width,game_height)
+        pygame.draw.rect(screen,(100,100,100),border,4)
+        if adding_poly == 1:
+            if len(poly_points) > 0:
+                draw_points = [(round(x+cam_x+WIDTH/2),round(-y+cam_y+HEIGHT/2)) for x,y in poly_points]
+                for i in range(len(draw_points)-1):
+                    pygame.draw.line(screen,(255,255,255),draw_points[i],draw_points[i+1],2)
+                mx,my = pygame.mouse.get_pos()
+                pygame.draw.line(screen,(255,255,255),draw_points[-1],(mx,my),2)
+                for p in draw_points:
+                    pygame.draw.circle(screen,(255,255,255),p,5)
+        alpha -= 5
+        text.set_alpha(alpha)
+        screen.blit(text, (0,0))
         pygame.display.flip()
         clock.tick(60)
         await asyncio.sleep(0)
