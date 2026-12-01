@@ -370,17 +370,13 @@ def calc_all():
     for i in shapes:
         i.calc()
 
-def draw_add():
-    for i in range(15):
-        for i2 in range(5):
-            pygame.draw.circle(screen, (255,255,255), (round(mouse),round((- self.y) + cam_y + (HEIGHT / 2))), particle_r)
 def lock_point():
     shapes[polygon_inrange].lockpoint(point_inr)
 
 shapes = copy.deepcopy(scenes[0])
 
 async def main():
-    global running, dt, polygon_inrange, sim_speed, alpha, text, adding_poly
+    global running, dt, polygon_inrange, sim_speed, alpha, text, adding_poly, cam_x, cam_y, color_id, poly_points
 
     while running:
         for event in pygame.event.get():
